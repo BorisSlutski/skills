@@ -1,6 +1,6 @@
 ---
 name: review-de
-description: Review data engineering changes (Airflow DAGs, SQL, Trino, Spark, Python, every Airflow operator) for data correctness, reruns, operator setup and performance. Use for a PR or local diff, "review my changes", "review-de", or a DAG/SQL review.
+description: Review data engineering changes (Airflow DAGs, SQL, Trino, Spark, Python) for data correctness, reruns, operator setup and performance. Use for a PR or local diff, "review my changes", "review-de", or a DAG/SQL review.
 ---
 
 # Data engineering review
@@ -43,6 +43,9 @@ Answer these for every output table the change writes:
 - **Date bucket.** Daily, weekly and monthly metrics use the timestamp of the business event, not row-start or ingestion time. Time zones are explicit.
 - **Money.** Currency is normalized before amounts are compared, summed, coalesced or named `*_usd`.
 - **Entity placement.** Every column belongs to the entity of the table's grain. Logic repeated in several pipelines becomes its own table. A helper flag that every consumer must remember to filter on is a trap.
+- **Experiments and cohorts.** Control, treatment, placeholder, dummy and production traffic are told apart by source semantics, not by label alone. Ask for the measured row-count impact when an inclusion or exclusion change can move metric dates or denominators.
+- **Tribal knowledge.** When a heuristic needs domain knowledge to validate, ask for the source-of-truth table, the event definition or a short PR note.
+- **Dynamic JSON.** When a JSON schema is inferred at runtime, optional fields cannot disappear and break downstream selects.
 - **Legacy ports.** When migrating an old job, aim for the right design instead of a 1:1 copy, but only where you can name the concrete problem.
 - **Unknown vs empty.** "No record" and "ended" or "zero" are different states. A failed lookup, an empty classification source or a missing config is not the same as "nothing to do": the code fails closed instead of treating it as empty.
 - **Ties.** Events with the same timestamp are resolved with a deterministic tie-breaker before collapsing periods or picking the latest row.
@@ -73,7 +76,9 @@ When the business intent is unclear, ask a question instead of stating a defect.
 
 - On Airflow 3, flag `airflow.models.Variable`, `airflow.hooks.base`, `airflow.operators.*` and other moved import paths. Use `airflow.sdk` (`Variable`, `Param`, `TaskGroup`, `Label`, `task`, `dag`) and `airflow.providers.standard.*` operators. Follow the import style the repo already uses when both work.
 - Every macro and placeholder in SQL is provided by the execution path. Common ones: `{{ ds }}`, `{{ data_interval_start }}`, `{{ data_interval_end }}`, `{{ prev_data_interval_end_success }}`, `{{ params.* }}`, `{{ var.value.* }}`, `{{ conn.* }}`.
-- New params, XCom keys or bounds still render when an old DagRun is cleared.
+- New params, XCom keys or bounds still render when an old DagRun is cleared, and do not then scan unbounded history or skip delayed data. A README that documents another recovery path (for example clearing the whole task group) is enough.
+- SQL that relies on runtime substitution by a wrapper (`{catalog}` with `.format()`) instead of native Jinja is called out, and the wrapper still injects the value after a refactor.
+- **Deprecations (warning only):** when code changed by the PR uses a deprecated API, name the replacement and any removal deadline. If the warning comes from inside a third-party package, recommend upgrading or tracking that dependency instead of a source change.
 
 **Runtime behavior:**
 
@@ -86,11 +91,18 @@ When the business intent is unclear, ask a question instead of stating a defect.
 - **Side effects on retry:** a retried task does not resend a Slack message, email or external API write that already succeeded, unless that is intended.
 - History and incremental paths both work. Read both branches of any Jinja mode toggle (`{% if %}`, `'/*' if ...`) and check each renders the intended SQL.
 - The incremental window uses a technical change timestamp (`updated_at`, a row-update column, event time), not a business date like `created_date`. Long-running entities are re-fetched when they change state.
-- Incremental deletes use the full natural key, and the delete range matches the fetch field.
+- Incremental deletes use the full natural key (IDs can repeat across sources, clusters or partitions), and the delete range matches the fetch field so no stale rows stay when the window moves. When fetch and delete strategies depend on each other, they are coupled in code, not only in comments: an unsupported combination fails fast.
+- **First run and bootstrap:** the default run mode, lower bound and target-table existence checks cannot force an incremental run before history exists, or skip older valid records forever.
+- **Historical rebuilds:** date, quarter and window logic is correct for old and future data, not only the current partition.
+- **Full-refresh tables:** freshness gates and minimum-volume checks cover every source that can change the output, so a stale or empty source cannot rewrite correct history.
 - Append-only windows have late-arrival protection (lookback, merge or reprocessing). For a lookback or buffer change, ask what it repairs and what new risk it adds.
 - Every upstream table the SQL reads, including small lookup tables, is covered by a sensor, dataset or asset dependency, or an explicit reason. Do not wait on a table this DAG builds itself. Continuously updated system logs often have no freshness signal on purpose.
 - Publish and alert tasks do not run after a failed upstream: flag failure-tolerant trigger rules (`all_done`, `none_failed_min_one_success` on a path that can fail) in front of a publish, swap or notification.
-- The schedule is not earlier than upstream readiness and not later than needed.
+- The schedule is not earlier than upstream readiness and not later than needed. A sensor that waits for every part of a source when the job reads only some parts delays the DAG for nothing; wait on the parts it reads.
+- A new downstream DAG waiting for a table that was never delivered fails on its first run; a documented one-time manual clear is fine.
+- **Runtime moves:** code moved between worker, triggerer, Kubernetes or Spark has the IAM, connection extras, package versions and network access it needs there.
+- **Operator swaps:** compare Airflow semantics, not code shape. A reschedule sensor, a branch, a mapped trigger and a success chain differ in polling, skip, retry and fail-fast behavior; keep the intended one.
+- **Cleanup:** no leftover local files, temp CSVs, staged tables or one-time migration code after a successful run. Deletes are safe to repeat, and large delete sets are batched when query-size limits are realistic.
 - One-time or manual DAGs (`schedule=None`, "migration" or "one time" in the docs) skip recurring-run rules, but still may not delete or overwrite production data without a bound, or stay scheduled after the one-time run.
 
 ## 5. Operators
@@ -100,12 +112,12 @@ For each operator in the diff: is it the right tool, and is it set up correctly?
 ### SQL execution: `SQLExecuteQueryOperator`, `TrinoOperator`, warehouse operators
 - Use for SQL the pipeline owns: transforms, CTAS, MERGE, INSERT, maintenance.
 - Choose instead: a transfer operator for moving data between systems, a data-quality operator for checks, a Spark operator for heavy processing that Trino cannot do well.
-- Check: the right `conn_id` for the data's access level (restricted schemas often need a separate credentialed connection; generic SQL operators cannot always carry it). Substantial SQL lives in `.sql` files. Parameters go through `params` or `parameters`, not string formatting. Multi-statement files are split or run with the operator's split option. `retries` and `execution_timeout` are set for long queries.
+- Check: the right `conn_id` for the data's access level (restricted, secured or encrypted schemas often need a separate credentialed connection; generic SQL operators cannot always carry it). Read the operator's code for every setting the secure path needs: some need both an enable flag and a connection id, and silently fall back to a default connection when one is missing. Check both the DAG and the rendered SQL, data-quality and Spark files for restricted tables. Substantial SQL lives in `.sql` files. Parameters go through `params` or `parameters`, not string formatting. Multi-statement files are split or run with the operator's split option. `retries` and `execution_timeout` are set for long queries.
 
 ### `PythonOperator` and `@task`
 - Use for ordinary Python that has no dedicated operator.
 - Choose instead: `PythonVirtualenvOperator` or `ExternalPythonOperator` for extra packages, `KubernetesPodOperator` or a container operator for heavy dependencies or compute, a provider operator when one represents the outcome.
-- Check: no heavy compute or large DataFrames in the worker. XCom carries only small values (ids, counts, paths), not data; a result check does not depend on XCom pushing being on. Database access uses an Airflow connection via a hook, never hardcoded credentials. Long calls set `execution_timeout`. External API calls check the response (`raise_for_status()`), verify TLS certificates, and use a bounded retry budget that retries only known transient errors. Nothing logs secrets, tokens, connection extras, response bodies with session data, or PII. `print` is replaced by the task logger.
+- Check: no heavy compute or large DataFrames in the worker. XCom carries only small values (ids, counts, paths), not data; a result check does not depend on XCom pushing being on. Database access uses an Airflow connection via a hook, never hardcoded credentials, and never an unauthenticated or laptop-only client against restricted data. Long calls set `execution_timeout`. External API calls check the response (`raise_for_status()`), verify TLS certificates, and use a bounded retry budget that retries only known transient errors. Nothing logs secrets, tokens, connection extras, response bodies with session data, or PII. `print` is replaced by the task logger.
 
 ### `EmptyOperator`
 - Use only as a join node for branch merges or many-to-many fan-in, with `trigger_rule` set (`ONE_SUCCESS` or `NONE_FAILED`).
@@ -113,7 +125,7 @@ For each operator in the diff: is it the right tool, and is it set up correctly?
 
 ### Sensors: `SqlSensor`, `PythonSensor`, `ExternalTaskSensor`, `FileSensor`, `S3KeySensor`, custom sensors
 - Prefer data-aware scheduling (datasets/assets) or a platform freshness sensor when one exists.
-- Check: `mode='reschedule'` or `deferrable=True` for long waits so a worker slot is not held; a `timeout` that fits the schedule; a sensible `poke_interval`; `soft_fail` only on purpose. `ExternalTaskSensor` aligns `execution_delta` or `execution_date_fn` with the upstream schedule. A sensor on restricted data uses a connection that can read it. Table freshness checks use a real change timestamp, not partition existence alone.
+- Check: `mode='reschedule'` or `deferrable=True` for long waits so a worker slot is not held; a `timeout` that fits the schedule; a sensible `poke_interval`; `soft_fail` only on purpose. `ExternalTaskSensor` aligns `execution_delta` or `execution_date_fn` with the upstream schedule. A sensor on restricted data uses a connection that can read it; a sensor that reads only platform metadata needs no data credentials, so do not ask for them. Freshness sensors that only track production tables may name the production table even when the SQL reads a sandbox catalog. Table freshness checks use a real change timestamp, not partition existence alone.
 
 ### Data quality: Great Expectations operators, `SQLColumnCheckOperator`, `SQLTableCheckOperator`, `SQLCheckOperator`
 - Use for deterministic checks: unique key, not null, accepted values, row count, freshness.
@@ -182,13 +194,13 @@ For each operator in the diff: is it the right tool, and is it set up correctly?
 - **Row-update timestamp and watermarks:** rows rewritten by a MERGE or SCD update get a fresh update timestamp. The incremental watermark covers every column that can change the output, including derived ones, or downstream incremental readers miss the change.
 - **Dedup before publish:** staged rows are deduplicated on the target key before MERGE or INSERT; duplicates in a log feed are collapsed before loading.
 - **Log and append tables:** ask why MERGE instead of DELETE+INSERT or plain append, and what it does to table files (many small files, rewrite cost on table formats like Iceberg).
-- **Conventions:** published tables carry a row-update timestamp. Consistent table suffixes (`_daily`/`_log` facts, `_dim`, `_scd`, `_delta`, `_staging`). Columns are snake_case with `is_`/`has_` booleans, `_count`, `_ts`, `_date`, and `_usd` for converted money. SCD tables have `start_date`, `end_date`, `is_current`, with one far-future sentinel shared by sibling tables.
+- **Conventions (naming is warning only):** published tables carry a row-update timestamp (not needed on scratch tables the same run drops, internal staging intermediates, or export tables whose columns are a partner contract). Consistent table suffixes (`_daily`/`_hourly`/`_log` facts, `_acc` accumulating facts, `_dim`, `_scd`/`_active_scd`, `_funnel`, wide tables per entity, `_delta`, `_staging`). Column names are specific (`response_json`, not `response`). Columns are snake_case with `is_`/`has_` booleans, `_count`, `_ts`, `_date`, and `_usd` for converted money. SCD tables have `start_date`, `end_date`, `is_current`, with one far-future sentinel shared by sibling tables.
 - **Picking one row:** when a query does not aggregate, use `DISTINCT` (or a window with an explicit order) to pick one row, not `MAX`. Keep `MAX` for real aggregates.
 - **No guessed fallbacks:** flag `COALESCE` to an invented value, `TRY`, or a second query path that hides bad data, unless the change explains the handling.
 - **Readability:** `IS DISTINCT FROM` instead of null-safe `OR` chains; compute a window value (lag, rank) once in a CTE instead of repeating it; meaningful aliases, not `t1`, `t2`.
 - **Efficiency (Trino is memory-bound):** filter before joining and filter the big fact table first; filter on partition columns; semi-joins as `JOIN` or `EXISTS`, anti-joins as `LEFT JOIN ... IS NULL` or `NOT EXISTS`; `UNION ALL` unless dedup is wanted; no top-level `ORDER BY` in CTAS; no `GROUP BY` without aggregates; no extra CTE layers or double casts; do not scan the same big table several times in parallel tasks (materialize once). Base performance findings on table size or run time; do not flag a full scan of a small table.
 - **`GROUP BY AUTO`:** optional suggestion only when every non-aggregate select expression is a grouping key; never blocking.
-- **Large event history:** recurring reads of event or log tables have a runtime-derived lower bound on the event date. Check history and backfill branches too.
+- **Large event history and retention:** recurring reads of event or log tables with a retention or archive limit have a runtime-derived lower bound on the event date (`data_interval_start`, `prev_data_interval_end_success`, `ds`), not a fixed date that ages past the limit and not an upper bound only. Check the branch that runs in history, backfill or full-rebuild mode, including `{% if %}` blocks that drop the bound. One-time seeds (`CREATE TABLE IF NOT EXISTS ... AS SELECT` that never rescans) are exempt. Per-row lower bounds from a join (an install or signup date) are not a global bound; ask for evidence. Inspect SQL built in Python and Spark filter chains directly. Scan size or a missing upper bound alone is not proof of old reads; the question is how far back the permitted dates reach.
 - **Plan check when it matters:** `EXPLAIN` shows partition pruning, no `Filter` above `TableScan` for pushable predicates, broadcast joins only for small tables, and no extreme skew.
 
 ## 7. Spark and Python
@@ -196,7 +208,10 @@ For each operator in the diff: is it the right tool, and is it set up correctly?
 - Spark: no `collect()` or `toPandas()` on large data; built-in functions before Python UDFs (pandas UDFs if a UDF is needed); challenge `repartition` by ids, `persist` without `unpersist`, and custom memory or executor numbers; watch skewed join keys; filter event tables by date in the DataFrame chain.
 - Python: readable over clever; typed config (`dataclass` or Pydantic) when a pattern will grow to more entities; one source of truth for generated lists; unsafe config combinations fail at construction time.
 - Secrets live in Airflow connections, Variables or a secrets backend, never in code or CLI arguments. Logs show at most a username or connection id.
-- Values from `params`, `dag_run.conf` or Variables are trusted internal input; do not call them SQL injection. Do flag free-form values that choose a table or schema the task writes to, deletes from or drops, and values from external or user-generated data.
+- Values from `params`, `dag_run.conf`, `run_id`, Variables, repo config and team-owned config stores are trusted internal input; do not call them SQL injection (at most one low-priority validation note per PR). A `Param` with `enum` or a date `format` is validated at trigger time. Manual DAGs under a shared team connection need no per-user ownership checks; flag access only when the triggerer can reach data they could not before. Do flag free-form values that choose a table or schema the task writes to, deletes from or drops, and values from external or user-generated data.
+- Access-control or policy-update jobs fail closed when the classification source is empty, stale or partial, and fail the task when the external update is rejected. No committed placeholder IDs, usernames, endpoints or TODO defaults in scheduled DAGs.
+- Symlinks inside the DAG folder (for example agent config folders) are excluded in `.airflowignore`, or the DAG walk loops and fails.
+- A pattern that starts with one entity but will grow keeps table names, SQL and options in entity config, not hardcoded in task logic.
 - Temporary compatibility code has a comment saying why and when it goes away.
 - Refactors keep old behavior; check no helper was dropped on the way.
 - New helpers another DAG could use belong in the shared utils module, written generically. Reuse existing helpers instead of adding near-copies.
@@ -223,13 +238,28 @@ For each operator in the diff: is it the right tool, and is it set up correctly?
 - Check framework and operator behavior in the installed source or docs before claiming it: default arguments (for example whether an operator already splits multi-statement SQL, or the `catchup` default), which fields are templated (`template_fields`), how skips propagate through branches, and that in reschedule mode a sensor's `execution_timeout` counts only running time, not the waits. Many rejected review comments come from guessing these.
 - Check that a suggested target exists (a schema, a helper, a channel) before telling the author to move something there.
 - When a finding depends on production data and read-only query tools are available, run a light check: filter to the latest one or two partitions, use `LIMIT` or aggregates, at most 5 queries per table, never scan full event history. If a call fails for permissions or time, say the check did not run.
+- Do not suggest fixes that change behavior beyond the PR's goal unless that change is the safety requirement, and say so when it is.
+- Be precise with repository facts and domain labels: if the code shows a value is a control, dummy or source-specific record, call it that.
 - Prefer no finding over a speculative one. Merge findings with the same root cause. Do not invent findings to fill a section.
+
+**Table QA** (only when the change creates or writes a table, changes its columns, or the PR names a table to check, for example `qa-table: <catalog>.<schema>.<table>`; skip for Python-only refactors, schedule or owner edits, tests and docs):
+
+1. Resolve the table: an existing table in its production catalog, or the table the PR names. Do not guess a catalog. A missing table is not a finding on its own.
+2. Schema against the code: a column the SQL writes that the table lacks, a type mismatch, or a MERGE key not in the table is P0. Check the row-update timestamp column exists.
+3. Column types match names: an id or `_date` stored as text, or a boolean stored as an integer, is worth a sample query.
+4. Business sanity (at most 3 queries): duplicates on the grain key, nulls in key columns, a big row-count change between the latest two partitions. Report only clear failures.
+5. Before flagging a breaking rename or drop, read the table's owner, description and consumers in the catalog or lineage tool.
+6. Metadata tools first; queries filter to the latest 1–2 partitions with `LIMIT` or aggregates; at most 5 queries per table and 3 tables per review; never query raw event history.
 
 ## 10. Calibration: what not to flag
 
 These rules never suppress data loss, broken SQL or DAGs, or secrets and PII in logs.
 
-- Trade-offs documented in the PR, README, docstrings or SQL comments, including "phase 1" and "follow-up" decisions.
+- Trade-offs documented in the PR, README, design logs, ADRs, runbooks, docstrings or SQL comments, including "phase 1", "v1" and "follow-up" decisions. Flag only code that does not match its document.
+- Late-arrival or stale-window risks that a documented source contract rules out (for example immutable IDs).
+- An accepted, documented risk more than once per PR, or again on sibling DAGs that reuse the same contract.
+- New-source seeding or backfill the PR description explains.
+- Paths in project docs that are relative to the project folder; check both before calling one broken.
 - A behavior change that is the stated goal of the PR. For reverts, compare with the state before the reverted change.
 - Points already answered in earlier review threads, or lines a later commit removed.
 - Data-shape concerns already answered by a validation query in the PR.
