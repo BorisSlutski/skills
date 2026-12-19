@@ -14,6 +14,8 @@ It is a second opinion next to a human review. It checks the data first (grain, 
 - **SQL and Trino:** validity, catalog and schema use, temp tables, write strategy (MERGE, DELETE+INSERT, overwrite), naming conventions, efficiency, `EXPLAIN` checks.
 - **Spark and Python:** driver collects, UDFs, partitioning, secrets and logging.
 - **Tests, docs and PR hygiene.**
+- **Lessons from real reviews:** checks drawn from thousands of automated and human review comments on a production Airflow repository, including which findings authors accepted and which they rejected, so it avoids the usual false alarms.
+- **Review style:** blocking vs non-blocking labels, confidence per finding, suggested fixes, and a cap on findings, following common guides such as [Google's code review guide](https://google.github.io/eng-practices/review/reviewer/) and [Conventional Comments](https://conventionalcomments.org/).
 - **Project rules:** it reads the repo's own `REVIEW.md`, `AGENTS.md`, `CLAUDE.md` or `CONTRIBUTING.md` and applies them on top; the project's rules win.
 
 The skill is read-only. It does not edit code, run DAGs, write tables or post PR comments unless you ask.
@@ -52,6 +54,8 @@ cp -r review-de .cursor/skills/review-de
 Restart the agent after installing.
 
 **Update:** run the same `npx skills add ... -g -y` command again.
+
+**Remove:** `npx skills remove review-de -g`, or delete the folder.
 
 ## How to use
 
