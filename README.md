@@ -102,4 +102,4 @@ Keep `SKILL.md` under 500 lines, and move long reference material to a separate 
 
 ## Licence
 
-MIT
+[MIT](LICENSE)
