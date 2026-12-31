@@ -18,7 +18,7 @@ Your goal is to analyze the user's existing Mac and generate everything needed t
 3. **Confirm before destination actions** — ask before running anything on the new Mac
 4. **SSH keys** — list public keys and key names only; never export or display private key contents
 5. **Network/VPN** — inventory configs without exposing credentials
-6. **Dotfiles in bundle** — redaction is best-effort; remind user to review `dotfiles/` before sharing the bundle
+6. **Dotfiles in bundle** — redaction is best-effort; it misses names such as `PASSWORD` and `DB_PASS`, and passwords inside URLs. Remind the user to review `dotfiles/` and `raw/automation.txt` before moving or sharing the bundle
 
 ## Run Without Cloning the Repo
 
@@ -28,11 +28,11 @@ You do **not** need `git clone`. Pick one option:
 
 ```bash
 npx skills add BorisSlutski/skills/mac-migration-audit -g -y
-export PATH="$HOME/.cursor/skills/mac-migration-audit/bin:$PATH"
+export PATH="$HOME/.agents/skills/mac-migration-audit/bin:$PATH"
 mac-migration create-image --dry-run
 ```
 
-If `~/.cursor/skills/` is empty, try `~/.agents/skills/mac-migration-audit/bin`.
+If that folder does not exist, look in `~/.claude/skills/` or `~/.cursor/skills/`.
 
 ### Option B — `mac-migration` CLI
 
@@ -49,7 +49,8 @@ mac-migration help
 Downloads only the launcher; on first run it fetches the full skill to `~/.cache/mac-migration-audit`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BorisSlutski/skills/main/mac-migration-audit/bin/mac-migration -o /tmp/mac-migration
+export MAC_MIGRATION_BRANCH=HEAD
+curl -fsSL https://raw.githubusercontent.com/BorisSlutski/skills/HEAD/mac-migration-audit/bin/mac-migration -o /tmp/mac-migration
 chmod +x /tmp/mac-migration
 /tmp/mac-migration create-image --dry-run
 ```
@@ -59,7 +60,7 @@ chmod +x /tmp/mac-migration
 ```bash
 ./mac-migration-audit/scripts/create-image.sh --dry-run
 # or after global install:
-~/.cursor/skills/mac-migration-audit/scripts/create-image.sh --dry-run
+~/.agents/skills/mac-migration-audit/scripts/create-image.sh --dry-run
 ```
 
 ## Homebrew
@@ -121,6 +122,7 @@ Migration Progress:
 | 11 markdown deliverables | — | Phase 3 |
 | Risk recommendations & scoring | — | Phase 3 |
 | Package restore on new Mac | `unimage.sh` | Manual steps guide |
+| `.zshrc` and other dotfiles on new Mac | — (`unimage.sh` restores only `starship.toml`) | Add to `Manual_Steps.md` |
 | SSH private keys, MFA, logins | — | `Manual_Steps.md` |
 
 Scripts capture **structure and safe configs**. The agent analyzes `raw/` inventory and generates reports, warnings, and manual steps.
