@@ -42,6 +42,45 @@ confirm() {
   [[ "$ans" =~ ^[Yy]$ ]]
 }
 
+# Redaction can break an unusual line. A broken shell file stops new terminals
+# from starting properly, so check the syntax before restoring it.
+shell_syntax_ok() {
+  local src="$1"
+  case "$(basename "$src")" in
+    .z*) ! command -v zsh &>/dev/null || zsh -n "$src" 2>/dev/null ;;
+    .bash*) bash -n "$src" 2>/dev/null ;;
+    *) return 0 ;;
+  esac
+}
+
+restore_dotfile() {
+  local src="$1" dest="$2" backup
+  if ! shell_syntax_ok "$src"; then
+    echo "  Skipped $dest — syntax error in $src. Copy it by hand."
+    return 0
+  fi
+  if [[ -f "$dest" ]] && cmp -s "$src" "$dest"; then
+    echo "  Unchanged $dest"
+    return 0
+  fi
+  if $DRY_RUN; then
+    echo "  [dry-run] cp $src $dest"
+  else
+    mkdir -p "$(dirname "$dest")"
+    if [[ -f "$dest" ]]; then
+      # A new name each time, so a second run keeps the first backup.
+      backup="$(mktemp "${dest}.bak-$(date +%Y%m%d-%H%M%S)-XXXX")"
+      cp -p "$dest" "$backup"
+      echo "  Backed up $dest -> $backup"
+    fi
+    cp "$src" "$dest"
+    echo "  Restored $dest"
+  fi
+  if grep -qF '[REDACTED' "$src"; then
+    echo "  Fill in the removed secrets in $dest, on lines: $(grep -nF '[REDACTED' "$src" | cut -d: -f1 | tr '\n' ' ')"
+  fi
+}
+
 step() {
   STEP=$((STEP + 1))
   echo
@@ -91,29 +130,16 @@ echo "Completed."
 step "Restore shell dotfiles"
 if [[ -d "$BUNDLE_DIR/dotfiles" ]]; then
   echo "Status: Waiting for user confirmation."
-  if confirm "Restore dotfiles from bundle? Existing files will be backed up with .bak suffix."; then
-    for src in "$BUNDLE_DIR/dotfiles/"*; do
-      [[ -e "$src" ]] || continue
+  if confirm "Restore dotfiles from bundle? Existing files will be backed up first."; then
+    # Most dotfiles start with a dot, which a plain * does not match.
+    for src in "$BUNDLE_DIR/dotfiles/".[!.]* "$BUNDLE_DIR/dotfiles/"*; do
+      [[ -f "$src" ]] || continue
       name=$(basename "$src")
+      [[ "$name" == ".DS_Store" ]] && continue
       if [[ "$name" == "starship.toml" ]]; then
-        dest="$HOME/.config/starship.toml"
-        if $DRY_RUN; then
-          echo "  [dry-run] mkdir -p $HOME/.config && cp $src $dest"
-        else
-          mkdir -p "$HOME/.config"
-          [[ -f "$dest" ]] && cp "$dest" "${dest}.bak" && echo "  Backed up $dest -> ${dest}.bak"
-          cp "$src" "$dest"
-          echo "  Restored $dest"
-        fi
+        restore_dotfile "$src" "$HOME/.config/starship.toml"
       else
-        dest="$HOME/$name"
-        if $DRY_RUN; then
-          echo "  [dry-run] cp $src $dest"
-        else
-          [[ -f "$dest" ]] && cp "$dest" "${dest}.bak" && echo "  Backed up $dest -> ${dest}.bak"
-          cp "$src" "$dest"
-          echo "  Restored $dest"
-        fi
+        restore_dotfile "$src" "$HOME/$name"
       fi
     done
   else

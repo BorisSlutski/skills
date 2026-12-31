@@ -69,7 +69,7 @@ To download it again later, add `MAC_MIGRATION_FORCE_REFRESH=1` before the comma
    mac-migration unimage ~/Desktop/my-mac-bundle
    ```
 
-8. Copy your shell files by hand (see [Limits](#limits)), then do the manual steps: SSH keys, sign-ins, two-factor codes and App Store apps.
+8. Fill in the removed secrets. The restore lists the files and line numbers. Then do the manual steps: SSH keys, sign-ins, two-factor codes and App Store apps.
 
 Keep the old Mac until you have checked the new one.
 
@@ -103,19 +103,19 @@ rm -f /tmp/mac-migration-*.txt /tmp/vscode-extensions.txt /tmp/cursor-extensions
 
 ## Secrets
 
-It never reads private SSH keys, the Keychain or browser passwords. It also tries to remove secrets from your shell files, **but it does not catch all of them**. For example, these stay in the bundle:
+It never reads private SSH keys, the Keychain or browser passwords. In your shell files, cron jobs, git and SSH settings, repository list and `Brewfile`, it replaces these with `[REDACTED]`:
 
-```bash
-export PASSWORD=...
-export DB_PASS=...
-export DATABASE_URL=postgres://user:password@host/db
-```
+- values with names such as `PASSWORD`, `DB_PASS`, `API_KEY` or `authToken`
+- passwords and tokens inside web and database addresses
+- passwords in command options and HTTP headers
+- well-known token formats, for example from GitHub, Slack and AWS
+- private key blocks
 
-Cron jobs are copied as they are. The bundle also shows your computer's name, folder paths and repository addresses. Check it before you copy it, and do not put it in a public place or a shared drive.
+**No filter finds every secret.** A password under an ordinary name, such as `export FOO=hunter2`, stays. The bundle also shows your computer's name, folder paths and repository addresses. Check it before you copy it, and do not put it in a public place or a shared drive.
 
 ## Limits
 
-- **`unimage` does not restore `.zshrc` or other files whose name starts with a dot.** Only `starship.toml` is restored. Copy the others by hand from `dotfiles/`, and back up the new Mac's own files first.
-- Removed secrets appear as `[REDACTED]` in the copied files. Fill them in again on the new Mac.
-- If you run `unimage` twice, the second run replaces the `.bak` backups from the first.
+- Before it replaces a file, `unimage` saves the old one next to it, for example `.zshrc.bak-20260314-101500-a1b2`. Delete these when you no longer need them.
+- `unimage` skips a shell file that has a syntax error, and tells you to copy it by hand.
+- Bundles made with an older version of this tool can still contain passwords. Create a new one.
 - Git repositories are listed, not cloned.

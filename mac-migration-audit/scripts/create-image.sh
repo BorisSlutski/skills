@@ -40,6 +40,7 @@ log() { echo "==> $*"; }
 redact_git_config() {
   git config --global --list 2>/dev/null \
     | grep -v -Ei '(token|password|credential|secret|oauth)' \
+    | redact_stream \
     || true
 }
 
@@ -48,7 +49,7 @@ redact_ssh_config() {
     awk '
       /^[[:space:]]*(Password|IdentityFile|CertificateFile|ProxyCommand)/ { next }
       { print }
-    ' "$HOME/.ssh/config"
+    ' "$HOME/.ssh/config" | redact_stream
   fi
 }
 
@@ -99,6 +100,7 @@ if command -v brew &>/dev/null; then
     echo "[dry-run] brew bundle dump --file=\"$OUTPUT_DIR/Brewfile\""
   else
     brew bundle dump --describe --force --file="$OUTPUT_DIR/Brewfile" 2>/dev/null || true
+    redact_file_to "$OUTPUT_DIR/Brewfile" "$OUTPUT_DIR/Brewfile"
     {
       brew --version
       echo "---"
@@ -197,7 +199,7 @@ else
       fi
       echo "$repo|$branch|$remote|$last_commit|dirty=$dirty|unpushed=$unpushed"
     done
-  } > /tmp/mac-migration-repos.txt
+  } | redact_stream > /tmp/mac-migration-repos.txt
 fi
 safe_cp /tmp/mac-migration-repos.txt "$OUTPUT_DIR/raw/git-repos.txt" "$(dry)"
 
@@ -209,7 +211,7 @@ log "Collecting automation inventory"
   echo
   echo "# Cron"
   crontab -l 2>/dev/null || echo "no crontab"
-} > /tmp/mac-migration-automation.txt
+} | redact_stream > /tmp/mac-migration-automation.txt
 safe_cp /tmp/mac-migration-automation.txt "$OUTPUT_DIR/raw/automation.txt" "$(dry)"
 
 # --- Fonts ---
