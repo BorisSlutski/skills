@@ -7,6 +7,7 @@ Personal [Agent Skills](https://agentskills.io) for Claude Code, Cursor, Codex, 
 <!-- SKILLS_TABLE_START -->
 | Skill | Description |
 |-------|-------------|
+| [local-page](local-page) | Makes one self-contained HTML page from a request and optional data, saves it on the user's computer and opens it in the browser. No hosting, account, server, build step, tracking or network requests. Use when the user asks for a local or offline page, a single HTML file, or a page to look at or print for personal things such as a household budget, trip plan, workout log, reading list, or a comparison before buying something. Also use for "turn this list, CSV or notes into a page". Do not use for multi-page websites, apps that need a server or shared storage, or pages that must be published online. |
 | [mac-migration-audit](mac-migration-audit) | Audits an existing macOS environment in read-only mode and generates migration reports, installation scripts, and step-by-step setup guidance for recreating the working environment on a new Mac. Use when the user mentions Mac migration, new Mac setup, environment recreation, Mac audit, create-image, unimage, dev environment backup, or asks to inventory applications, tools, dotfiles, repos, or cloud sync before switching machines. |
 | [what-i-did](what-i-did) | Summarize yesterday's GitHub activity and send a Slack DM with the recap. Use when user says "what-i-did", "recap yesterday", "daily summary", or "yesterday summary". |
 <!-- SKILLS_TABLE_END -->

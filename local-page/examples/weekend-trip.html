@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Weekend on Orrin Holm, 12–13 June 2027 (sample data)</title>
+<style>
+  :root {
+    --bg: #e6eff1; --ink: #0c2d3a; --soft: #3d5b67; --line: #0e4a5e;
+    --field: #0b3f52; --on-field: #f2f8f9; --on-soft: #b9d3da; --sea: #3b98b1; --signal: #ffc62e; --gap: #ffc62e;
+    --sans: "Gill Sans", "Gill Sans MT", Candara, "Noto Sans", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #08202a; --ink: #e2eef1; --soft: #a5c0c9; --line: #7db4c4; --field: #0e4a5f; --sea: #4aa9c2; }
+  }
+  @media print {
+    :root { --bg: #fff; --ink: #000; --soft: #333; --line: #000; --field: #fff; --on-field: #000; --on-soft: #333; --sea: #9cc6d2; --signal: #ffd861; --gap: #000; }
+    svg, .fixed::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    li, tr, svg { break-inside: avoid; }
+    h2 { break-after: avoid; }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.45 var(--sans); font-kerning: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
+  h1, h2, h3, p { margin: 0; }
+  .top { background: var(--field); color: var(--on-field); padding-block: 32px 40px; }
+  .meta { color: var(--on-soft); }
+  h1 { font-size: clamp(2.3rem, 6.4vw, 4.6rem); line-height: 1; font-weight: 700; letter-spacing: -.01em; margin: 24px 0 16px; max-width: 15ch; text-wrap: balance; }
+  .top .lead { max-width: 58ch; font-size: 1.15rem; }
+
+  .days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; }
+  /* Each day carries the dark field across the full window behind its tide chart. */
+  .tide { background: var(--field); color: var(--on-field); padding-bottom: 24px; position: relative; }
+  .tide::before { content: ""; position: absolute; inset: -1px -100vmax 0; z-index: -1; background: var(--field); }
+  main { isolation: isolate; overflow-x: clip; }
+  h2 { font-size: 1.7rem; line-height: 1.15; }
+  svg { display: block; width: 100%; max-width: 528px; height: auto; margin-top: 12px; font: 14px var(--sans); fill: var(--on-soft); }
+  .sea { fill: var(--sea); } .open { fill: var(--signal); }
+  .gap { fill: var(--gap); font-weight: 700; font-size: 16px; }
+
+  .stops { list-style: none; margin: 32px 0 0; padding: 0; }
+  .stops li { position: relative; display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); column-gap: 44px; padding-bottom: 24px; }
+  .stops li::after { content: ""; position: absolute; left: calc(3.4rem + 19px); top: 14px; bottom: -14px; border-left: 5px solid var(--line); }
+  .stops li:last-child::after { display: none; }
+  .stops li::before { content: ""; position: absolute; z-index: 1; left: calc(3.4rem + 11px); top: 2px; width: 21px; height: 21px; border-radius: 50%; border: 4px solid var(--line); background: var(--bg); }
+  .stops .fixed::before { background: var(--signal); }
+  time { font-weight: 700; font-size: 1.15rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 1.15rem; line-height: 1.3; }
+  h3 span { font-weight: 400; font-size: .95rem; color: var(--soft); margin-left: 6px; }
+  .stops p, .note { color: var(--soft); }
+
+  .rest { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px 64px; padding-block: 40px 64px; }
+  .rest h2 { margin-bottom: 12px; }
+  .missed { grid-column: 1 / -1; }
+  .missed p { max-width: 64ch; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; font-weight: 400; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--soft); }
+  td:last-child { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+  tfoot th, tfoot td { font-weight: 700; border-bottom: 0; }
+  .pack { list-style: none; margin: 0; padding: 0; }
+  .pack label { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+  input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--line); }
+  input:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  @media print {
+    body { font-size: 13px; }
+    .top { padding-block: 0 20px; }
+    h1 { font-size: 2.6rem; max-width: none; margin-top: 12px; }
+    .days { column-gap: 32px; }
+    .stops li { padding-bottom: 14px; }
+    .pack label { min-height: 28px; }
+    tfoot { display: table-row-group; }
+  }
+  @media screen and (max-width: 760px) {
+    .wrap { padding-inline: 16px; }
+    .days, .rest { grid-template-columns: minmax(0, 1fr); }
+    .day + .day .tide { padding-top: 24px; }
+    .stops li { column-gap: 40px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="wrap">
+    <p class="meta">Two people, 12–13 June 2027. Sample data: the places, times and tides are invented.</p>
+    <h1>Start the crossing by 13:30 on Saturday</h1>
+    <p class="lead">Orrin Holm is an island at high tide. The path across opens around low tide, once each day while it is light. The plan is to start at 11:10.</p>
+  </div></div>
+
+  <div class="days wrap">
+    <section class="day">
+      <div class="tide"><h2>Saturday, going over</h2>
+      <svg viewBox="0 -24 360 180" role="img" aria-label="Saturday: sea level between 06:00 and 22:00. The causeway is open from 11:00 to 14:10, around low tide.">
+        <rect class="open" x="112.5" y="0" width="71.2" height="131"/>
+        <polygon class="sea" points="0,132 0.0,22.8 3.8,22.2 7.5,22.0 11.2,22.1 15.0,22.5 18.7,23.3 22.5,24.3 26.3,25.7 30.0,27.4 33.8,29.3 37.5,31.6 41.2,34.1 45.0,36.8 48.7,39.8 52.5,43.0 56.2,46.3 60.0,49.8 63.8,53.5 67.5,57.2 71.2,61.0 75.0,64.9 78.8,68.8 82.5,72.7 86.3,76.5 90.0,80.3 93.8,84.0 97.5,87.6 101.2,91.1 105.0,94.4 108.7,97.5 112.5,100.4 116.3,103.1 120.0,105.5 123.8,107.7 127.5,109.6 131.2,111.1 135.0,112.4 138.8,113.4 142.5,114.0 146.2,114.4 150.0,114.4 153.7,114.0 157.5,113.4 161.3,112.4 165.0,111.1 168.8,109.5 172.5,107.6 176.2,105.4 180.0,103.0 183.8,100.3 187.5,97.4 191.2,94.3 195.0,91.0 198.8,87.5 202.5,83.9 206.2,80.2 210.0,76.4 213.8,72.5 217.5,68.6 221.2,64.7 225.0,60.9 228.7,57.1 232.5,53.3 236.2,49.7 240.0,46.2 243.8,42.8 247.5,39.7 251.2,36.7 255.0,34.0 258.8,31.5 262.5,29.3 266.3,27.3 270.0,25.6 273.7,24.3 277.5,23.2 281.2,22.5 285.0,22.1 288.8,22.0 292.5,22.3 296.2,22.8 300.0,23.7 303.8,24.9 307.5,26.5 311.3,28.3 315.0,30.4 318.7,32.8 322.5,35.4 326.2,38.2 330.0,41.3 333.8,44.6 337.5,48.0 341.2,51.6 345.0,55.2 348.8,59.0 352.5,62.9 356.3,66.8 360.0,70.7 360,132"/>
+        <text class="gap" x="148.1" y="-8" text-anchor="middle">Open 11:00–14:10</text>
+        <text x="0.0" y="150" text-anchor="start">06:00</text><text x="90.0" y="150" text-anchor="middle">10:00</text><text x="180.0" y="150" text-anchor="middle">14:00</text><text x="270.0" y="150" text-anchor="middle">18:00</text><text x="360.0" y="150" text-anchor="end">22:00</text>
+      </svg></div>
+      <ol class="stops">
+        <li class="fixed"><time>08:12</time><div><h3>Train from Brackwell<span> Fixed</span></h3><p>Arrives Port Orrin 10:21. Two seats, paid.</p></div></li>
+        <li class="free"><time>10:25</time><div><h3>Walk to the causeway</h3><p>25 minutes along the harbour.</p></div></li>
+        <li class="fixed"><time>11:10</time><div><h3>Cross to Orrin Holm<span> Fixed</span></h3><p>40 minutes on foot. Start by 13:30 at the latest.</p></div></li>
+        <li class="free"><time>12:15</time><div><h3>Lunch at the slipway café</h3><p>No booking.</p></div></li>
+        <li class="fixed"><time>14:00</time><div><h3>Check in at Lantern House<span> Fixed</span></h3><p>Leave the bags and change shoes.</p></div></li>
+        <li class="free"><time>15:00</time><div><h3>Lighthouse loop</h3><p>6 km, about two hours. If it rains, do the short 2 km path.</p></div></li>
+        <li class="fixed"><time>19:00</time><div><h3>Dinner at The Net Loft<span> Fixed</span></h3><p>Table for two.</p></div></li>
+        </ol>
+    </section>
+    <section class="day">
+      <div class="tide"><h2>Sunday, coming back</h2>
+      <svg viewBox="0 -24 360 180" role="img" aria-label="Sunday: sea level between 06:00 and 22:00. The causeway is open from 11:50 to 15:00, around low tide.">
+        <rect class="open" x="131.3" y="0" width="71.2" height="131"/>
+        <polygon class="sea" points="0,132 0.0,30.4 3.8,28.3 7.5,26.5 11.2,24.9 15.0,23.7 18.7,22.8 22.5,22.3 26.3,22.0 30.0,22.1 33.8,22.5 37.5,23.2 41.2,24.3 45.0,25.6 48.7,27.3 52.5,29.3 56.2,31.5 60.0,34.0 63.8,36.7 67.5,39.7 71.2,42.8 75.0,46.2 78.8,49.7 82.5,53.3 86.3,57.1 90.0,60.9 93.7,64.7 97.5,68.6 101.2,72.5 105.0,76.4 108.8,80.2 112.5,83.9 116.2,87.5 120.0,91.0 123.8,94.3 127.5,97.4 131.3,100.3 135.0,103.0 138.7,105.4 142.5,107.6 146.2,109.5 150.0,111.1 153.8,112.4 157.5,113.4 161.2,114.0 165.0,114.4 168.8,114.4 172.5,114.0 176.3,113.4 180.0,112.4 183.7,111.1 187.5,109.6 191.2,107.7 195.0,105.5 198.8,103.1 202.5,100.4 206.2,97.5 210.0,94.4 213.8,91.1 217.5,87.6 221.3,84.0 225.0,80.3 228.7,76.5 232.5,72.7 236.2,68.8 240.0,64.9 243.8,61.0 247.5,57.2 251.2,53.5 255.0,49.8 258.8,46.3 262.5,43.0 266.3,39.8 270.0,36.8 273.7,34.1 277.5,31.6 281.2,29.3 285.0,27.4 288.8,25.7 292.5,24.3 296.2,23.3 300.0,22.5 303.8,22.1 307.5,22.0 311.3,22.2 315.0,22.8 318.7,23.7 322.5,24.9 326.2,26.4 330.0,28.2 333.8,30.3 337.5,32.7 341.2,35.3 345.0,38.1 348.8,41.2 352.5,44.4 356.3,47.8 360.0,51.4 360,132"/>
+        <text class="gap" x="167.0" y="-8" text-anchor="middle">Open 11:50–15:00</text>
+        <text x="0.0" y="150" text-anchor="start">06:00</text><text x="90.0" y="150" text-anchor="middle">10:00</text><text x="180.0" y="150" text-anchor="middle">14:00</text><text x="270.0" y="150" text-anchor="middle">18:00</text><text x="360.0" y="150" text-anchor="end">22:00</text>
+      </svg></div>
+      <ol class="stops">
+        <li class="free"><time>08:30</time><div><h3>Breakfast</h3><p>Included with the room.</p></div></li>
+        <li class="free"><time>09:15</time><div><h3>Bird hide on the north shore</h3><p>1.5 km each way. Bring the binoculars.</p></div></li>
+        <li class="fixed"><time>11:00</time><div><h3>Check out<span> Fixed</span></h3><p>Pay for the room here.</p></div></li>
+        <li class="fixed"><time>12:15</time><div><h3>Cross back<span> Fixed</span></h3><p>40 minutes on foot. Start by 14:20 at the latest.</p></div></li>
+        <li class="free"><time>13:15</time><div><h3>Lunch at the harbour</h3><p>Port Orrin, near the station.</p></div></li>
+        <li class="fixed"><time>15:40</time><div><h3>Train home<span> Fixed</span></h3><p>Arrives Brackwell 17:49. Paid.</p></div></li>
+        </ol>
+    </section>
+  </div>
+
+  <div class="rest wrap">
+    <section class="missed">
+      <h2>If you miss the Saturday crossing</h2>
+      <p>The next opening is in the dark, so stay in Port Orrin and call Lantern House. The path opens again on Sunday at 11:50.</p>
+    </section>
+    <section>
+      <h2>Costs</h2>
+      <table>
+        <tbody>
+        <tr><th scope="row">Train, two returns</th><td>Paid</td><td>€76</td></tr>
+        <tr><th scope="row">Lantern House, one night</th><td>At check-out</td><td>€118</td></tr>
+        <tr><th scope="row">Dinner</th><td>Estimate</td><td>€60</td></tr>
+        <tr><th scope="row">Two lunches</th><td>Estimate</td><td>€50</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">Total for two</th><td>€228 still to pay</td><td>€304</td></tr></tfoot>
+      </table>
+    </section>
+    <section>
+      <h2>Pack</h2>
+      <ul class="pack">
+        <li><label><input type="checkbox"> Shoes that can get wet, for the causeway</label></li>
+        <li><label><input type="checkbox"> Dry shoes and spare socks</label></li>
+        <li><label><input type="checkbox"> Head torch</label></li>
+        <li><label><input type="checkbox"> Binoculars</label></li>
+        <li><label><input type="checkbox"> Rain jacket</label></li>
+        <li><label><input type="checkbox"> Water, one litre each</label></li>
+        <li><label><input type="checkbox"> Train tickets on paper</label></li>
+        </ul>
+      <p class="note">Ticks are not saved when you close the page. Print it to keep them.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
