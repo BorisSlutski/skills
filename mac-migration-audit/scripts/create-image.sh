@@ -99,7 +99,8 @@ if command -v brew &>/dev/null; then
     echo "[dry-run] brew bundle dump --file=\"$OUTPUT_DIR/Brewfile\"" > /tmp/mac-migration-brew.txt
     echo "[dry-run] brew bundle dump --file=\"$OUTPUT_DIR/Brewfile\""
   else
-    brew bundle dump --describe --force --file="$OUTPUT_DIR/Brewfile" 2>/dev/null || true
+    brew bundle dump --force --file="$OUTPUT_DIR/Brewfile" \
+      || log "WARNING: Homebrew could not create the Brewfile — packages will not be restored"
     redact_file_to "$OUTPUT_DIR/Brewfile" "$OUTPUT_DIR/Brewfile"
     {
       brew --version
