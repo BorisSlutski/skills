@@ -1,6 +1,7 @@
 {
   "name": "borisslutski-skills",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "generate": "node scripts/generate-catalog.mjs",
     "validate": "node scripts/validate-skills.mjs",
