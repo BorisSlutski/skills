@@ -18,7 +18,7 @@ Your goal is to analyze the user's existing Mac and generate everything needed t
 3. **Confirm before destination actions** — ask before running anything on the new Mac
 4. **SSH keys** — list public keys and key names only; never export or display private key contents
 5. **Network/VPN** — inventory configs without exposing credentials
-6. **Dotfiles in bundle** — redaction is best-effort; it misses names such as `PASSWORD` and `DB_PASS`, and passwords inside URLs. Remind the user to review `dotfiles/` and `raw/automation.txt` before moving or sharing the bundle
+6. **Dotfiles in bundle** — redaction is best-effort; it misses secrets under ordinary names, such as `FOO=hunter2`. Remind the user to review `dotfiles/` and `raw/automation.txt` before moving or sharing the bundle
 
 ## Run Without Cloning the Repo
 
@@ -122,7 +122,7 @@ Migration Progress:
 | 11 markdown deliverables | — | Phase 3 |
 | Risk recommendations & scoring | — | Phase 3 |
 | Package restore on new Mac | `unimage.sh` | Manual steps guide |
-| `.zshrc` and other dotfiles on new Mac | — (`unimage.sh` restores only `starship.toml`) | Add to `Manual_Steps.md` |
+| `.zshrc` and other dotfiles on new Mac | `unimage.sh` (backs up first) | List the `[REDACTED]` values to fill in, in `Manual_Steps.md` |
 | SSH private keys, MFA, logins | — | `Manual_Steps.md` |
 
 Scripts capture **structure and safe configs**. The agent analyzes `raw/` inventory and generates reports, warnings, and manual steps.

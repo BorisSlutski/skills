@@ -4,6 +4,7 @@
   "scripts": {
     "generate": "node scripts/generate-catalog.mjs",
     "validate": "node scripts/validate-skills.mjs",
+    "test": "bash scripts/mac-migration.test.sh",
     "install:global": "npx -y skills add . --all -g",
     "mac-migration": "mac-migration-audit/bin/mac-migration",
     "mac-migration:create-image": "mac-migration-audit/bin/mac-migration create-image",
