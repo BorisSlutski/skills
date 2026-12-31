@@ -20,50 +20,42 @@ It is a second opinion next to a human review. It checks the data first (grain, 
 
 The skill is read-only. It does not edit code, run DAGs, write tables or post PR comments unless you ask.
 
-## Requirements
+## What you need
 
 - A git checkout of the repository under review.
-- `gh` CLI authenticated (`gh auth status`) to review pull requests.
-- Optional: read-only database or query tools (for example a Trino MCP server) for small data checks.
+- The GitHub CLI, signed in (`gh auth status`), to review pull requests.
+- Optional: a read-only query tool, for example a Trino MCP server, for small data checks.
 
 ## Install
 
-**Using npx (recommended):**
-
 ```bash
-# Global — available in all projects
 npx skills add BorisSlutski/skills/review-de -g -y
-
-# Project-only
-npx skills add BorisSlutski/skills/review-de -y
 ```
 
-**Manual copy:**
+Needs Node.js 22.20 or newer. Start a new agent session after you install it. For other ways to install, update or remove it, see the [main README](../README.md#install-update-remove).
 
-```bash
-# Claude Code, personal
-cp -r review-de ~/.claude/skills/review-de
+## Use it
 
-# Cursor, personal
-cp -r review-de ~/.cursor/skills/review-de
-
-# Project-only (team-shared)
-cp -r review-de .cursor/skills/review-de
-```
-
-Restart the agent after installing.
-
-**Update:** run the same `npx skills add ... -g -y` command again.
-
-**Remove:** `npx skills remove review-de -g`, or delete the folder.
-
-## How to use
-
-From the repository you want reviewed:
+Open your agent in the repository you want reviewed, then say:
 
 - "review my changes" reviews the current branch against the base branch.
 - "review-de PR 123" reviews a pull request.
 - "review this DAG" or "review this SQL" with a file path reviews one file.
+
+To narrow it down, say what matters: "review my changes, only the SQL" or "focus on reruns and late data".
+
+### Read the result
+
+- **P0 and P1** should be fixed before merging. **P2** is worth fixing. **P3** is optional.
+- **Blocking** or **non-blocking** says whether it should stop the merge. **Confidence** says how sure the reviewer is.
+- **`[Question]`** means that the code alone does not show the business intent, so you need to answer.
+- Checks that could not run are listed at the top, under Scope.
+
+## Limits
+
+- It is an AI review: it can miss problems or be wrong. Keep your human review and tests.
+- Your diff, and any query results it reads, go to your AI service. Check that your company allows this.
+- Data checks run real queries, so give it read-only access.
 
 ## Example output
 
@@ -79,5 +71,3 @@ Impact: Clearing the task for a day doubles that day's rows in orders_dim.
 Fix: DELETE the interval by the full natural key before the INSERT, or use MERGE.
 Best practice: A task run twice for the same interval must give the same result.
 ```
-
-For full usage instructions see the [repo README](../README.md).

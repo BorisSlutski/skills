@@ -78,9 +78,7 @@ Classify business unit from title prefix or branch name:
 - `fix:` / `fix/` → Bug fix
 - `feat:` / `feature/` → Feature
 - `chore:` / `refactor:` → Maintenance
-- `#premium_pr replicas` → Replicas
-- `#premium_pr billing` → Billing
-- `#premium_pr finance` → Finance
+- `#<team-tag> <area>` → the area, for example `#shop_pr billing` → Billing
 - Everything else → Other
 
 Output format per repo:
@@ -91,18 +89,18 @@ Output format per repo:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 🐛 Bug Fixes
-  ✅ #123 Fix invoice deduplication in bass_invoices_dim  [merged]
-  ✅ #124 Correct SBS join key in invoices_taxtype_canada [merged]
+  ✅ #123 Fix duplicate invoices in invoices_dim  [merged]
+  ✅ #124 Correct join key in invoice_tax_types [merged]
 
 ✨ Features
-  🔄 #125 Add rst_rate column to billing_manual_tax_rate  [open]
+  🔄 #125 Add tax rate column to manual_tax_rates  [open]
 
 🔧 Maintenance
-  ✅ #126 Add emoji indicators to replica comparison email [merged]
+  ✅ #126 Add status icons to comparison email [merged]
 
 💬 Reviews & Comments (2)
-  👍 Approved #3651 (migrate-ssp) at 15:40
-  💬 2 inline comments on #3604 (financial-transactions freeze)
+  👍 Approved #351 (payment-migration) at 15:40
+  💬 2 inline comments on #304 (transactions freeze)
 ```
 
 State icons:
@@ -134,21 +132,21 @@ Compose the full Slack message using this structure:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 🏢 *Billing*
-  ✅ <url|#123 Fix invoice deduplication>
-  ✅ <url|#124 Correct SBS join key>
+  ✅ <url|#123 Fix duplicate invoices>
+  ✅ <url|#124 Correct join key>
 
 🏢 *Finance*
-  🔄 <url|#125 Add rst_rate column>  _(open)_
+  🔄 <url|#125 Add tax rate column>  _(open)_
 
 🐛 *Bug Fixes*
-  ✅ <url|#126 Fix schema prefix on bass_invoices_dim>
+  ✅ <url|#126 Fix schema prefix on invoices_dim>
 
 ✨ *Features*
-  ✅ <url|#127 Add emoji indicators to replica email>
+  ✅ <url|#127 Add status icons to comparison email>
 
 💬 *Reviews* (2)
-  👍 Approved #3651 at 15:40
-  💬 2 comments on #3604
+  👍 Approved #351 at 15:40
+  💬 2 comments on #304
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 📊 *{N} merged  |  {Y} open  |  {Z} reviews  |  {R} repos*
@@ -165,7 +163,7 @@ If there are pending review requests, append:
 Then add a TL;DR standup line (1–2 sentences, casual first-person):
 
 ```
-_Mar 10 — heavy billing day: fixed BASS invoice deduplication, schema prefixes, and taxtype-canada join key. Also shipped Razorpay/Sepa Adyen oracle mappings and approved a migration PR._
+_Mar 10 — heavy billing day: fixed duplicate invoices, a schema prefix and a join key. Also added tax rates and approved a migration PR._
 ```
 
 Rules for the TL;DR line:
@@ -197,7 +195,7 @@ Use `MCP-SLACK` MCP tools:
 
 2. **Post the message** — call `slack__slack_post_message`:
    - `channel_id`: your Slack user ID
-   - `text`: the full Slack message from Step 6
+   - `text`: the full Slack message from Step 5
 
 ## Rules
 

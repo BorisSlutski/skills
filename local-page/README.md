@@ -19,6 +19,8 @@ Download the files in `examples/` and open them in a browser. All people, places
 npx skills add BorisSlutski/skills/local-page -g -y
 ```
 
+Needs Node.js 22.20 or newer. To update or remove it later, see the [main README](https://github.com/BorisSlutski/skills#install-update-remove).
+
 ### Or copy it by hand for Claude Code
 
 Copy this folder to `~/.claude/skills/local-page`, so that the main file is at `~/.claude/skills/local-page/SKILL.md`.
@@ -48,6 +50,8 @@ Other agents that read `SKILL.md` files may also work. I have not tested them.
 > Plan a page for our weekend trip that I can print. Here are my notes: …
 
 > I am choosing between these three bicycles. Make a page that compares them. I care most about weight and the cost of repairs.
+
+The page is saved in the `local-pages` folder inside your Documents folder, unless you name another place. The agent tells you the path. To change the page, say what to change: "make the table bigger" or "sort by price".
 
 You can ask for any style. Your choice wins over the skill's own design advice.
 
